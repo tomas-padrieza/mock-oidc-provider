@@ -55,6 +55,8 @@ export const config: Configuration = {
         devInteractions: { enabled: false },
         deviceFlow: { enabled: false },
         revocation: { enabled: true },
+        rpInitiatedLogout: { enabled: true },
+        backchannelLogout: { enabled: false },
     },
     conformIdTokenClaims: false,
     interactions: {

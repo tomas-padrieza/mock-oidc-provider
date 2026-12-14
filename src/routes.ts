@@ -64,6 +64,7 @@ export default (app: Express, provider: Provider): void => {
             client_id: existing.clientId,
             client_secret: existing.clientSecret,
             redirect_uris: existing.redirectUris,
+            post_logout_redirect_uris: existing.postLogoutRedirectUris,
             ...validation.data,
         });
         if (updated.client_id !== clientId && (await provider.Client.find(updated.client_id))) {

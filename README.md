@@ -44,6 +44,7 @@ ISSUER=http://localhost:3000
 CLIENT_ID=client-id
 CLIENT_SECRET=client-secret
 REDIRECT_URIS=http://localhost:8080/api/auth/callback/mock-oidc-provider
+POST_LOGOUT_REDIRECT_URIS=http://localhost:8080/
 INITIAL_USERS_FILE=./store/users.json
 ```
 
@@ -75,18 +76,19 @@ npm run build
 
 #### Environment Variables
 
-| Variable             | Description                       | Default                         | Required |
-| -------------------- | --------------------------------- | ------------------------------- | -------- |
-| `NODE_ENV`           | Environment mode                  | `development`                   | No       |
-| `PORT`               | Server port                       | `3000`                          | No       |
-| `ISSUER`             | OIDC issuer URL                   | -                               | Yes      |
-| `CLIENT_ID`          | OAuth client ID                   | -                               | Yes      |
-| `CLIENT_SECRET`      | OAuth client secret               | -                               | Yes      |
-| `REDIRECT_URIS`      | Redirect URIs (see formats below) | -                               | Yes      |
-| `INITIAL_USERS_FILE` | Path to initial users JSON file   | `./store/users.json`            | No       |
-| `ACCESS_TOKEN_TTL`   | Access token lifetime in seconds  | OIDC provider default (1 hour)  | No       |
-| `ID_TOKEN_TTL`       | ID token lifetime in seconds      | OIDC provider default (1 hour)  | No       |
-| `REFRESH_TOKEN_TTL`  | Refresh token lifetime in seconds | OIDC provider default (14 days) | No       |
+| Variable                    | Description                                                     | Default                         | Required |
+| --------------------------- | --------------------------------------------------------------- | ------------------------------- | -------- |
+| `NODE_ENV`                  | Environment mode                                                | `development`                   | No       |
+| `PORT`                      | Server port                                                     | `3000`                          | No       |
+| `ISSUER`                    | OIDC issuer URL                                                 | -                               | Yes      |
+| `CLIENT_ID`                 | OAuth client ID                                                 | -                               | Yes      |
+| `CLIENT_SECRET`             | OAuth client secret                                             | -                               | Yes      |
+| `REDIRECT_URIS`             | Redirect URIs (see formats below)                               | -                               | Yes      |
+| `POST_LOGOUT_REDIRECT_URIS` | Registered logout return URIs (same formats as `REDIRECT_URIS`) | Empty list                      | No       |
+| `INITIAL_USERS_FILE`        | Path to initial users JSON file                                 | `./store/users.json`            | No       |
+| `ACCESS_TOKEN_TTL`          | Access token lifetime in seconds                                | OIDC provider default (1 hour)  | No       |
+| `ID_TOKEN_TTL`              | ID token lifetime in seconds                                    | OIDC provider default (1 hour)  | No       |
+| `REFRESH_TOKEN_TTL`         | Refresh token lifetime in seconds                               | OIDC provider default (14 days) | No       |
 
 Token TTL settings must be positive whole numbers of seconds. When omitted, the OIDC provider's
 default expiration behavior is used.
@@ -263,8 +265,10 @@ Send request bodies with `Content-Type: application/json`.
 
 **Endpoint:** `POST /client`
 
-All three fields are required. `client_id` and `client_secret` must be non-empty strings, and
+All three fields below are required. `client_id` and `client_secret` must be non-empty strings, and
 `redirect_uris` must be a non-empty array of valid redirect URIs.
+Optional `post_logout_redirect_uris` is an array of registered logout return URLs, with no fragments.
+Omitting it registers no logout return URLs; `[]` is also valid.
 
 ```bash
 curl -X POST http://localhost:3000/client \
@@ -272,7 +276,8 @@ curl -X POST http://localhost:3000/client \
   -d '{
     "client_id": "another-client",
     "client_secret": "another-secret",
-    "redirect_uris": ["http://localhost:8080/callback"]
+    "redirect_uris": ["http://localhost:8080/callback"],
+    "post_logout_redirect_uris": ["http://localhost:8080/"]
   }'
 ```
 
@@ -282,8 +287,9 @@ Returns `201` with `{"success":true,"client_id":"another-client"}`.
 
 **Endpoint:** `PUT /client/{clientId}`
 
-Provide one or more of `client_id`, `client_secret`, and `redirect_uris`. Omitted fields are preserved;
-the redirect URI array replaces the existing array. Providing a different `client_id` renames the
+Provide one or more of `client_id`, `client_secret`, `redirect_uris`, and `post_logout_redirect_uris`.
+Omitted fields are preserved; URI arrays replace the existing arrays. Set `post_logout_redirect_uris`
+to `[]` to remove all logout return URLs. Providing a different `client_id` renames the
 client, and the old ID stops working. URL-encode the client ID in the path when necessary.
 
 ```bash
@@ -330,6 +336,31 @@ The server provides standard OIDC endpoints for authentication flows:
 
 -   `/interaction/:uid` - Interactive authentication
 -   `/interaction/:uid/login` - Login form submission
+
+### RP-Initiated Single Logout
+
+Discover `end_session_endpoint` at `/.well-known/openid-configuration` (by default,
+`${ISSUER}/session/end`). Navigate the browser to this endpoint with the provider session cookies:
+
+```text
+/session/end?id_token_hint=<ID_TOKEN>&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A8080%2F&state=<STATE>
+```
+
+Use the ID token issued to the client as `id_token_hint`. Alternatively, pass `client_id` to identify
+the client when no ID token is available. The provider's confirmation page asks the user to sign out;
+choosing **Yes, sign me out** ends the shared provider session, so subsequent authorization requests
+for any client require login. Merely visiting the endpoint does not terminate an authenticated session.
+
+`post_logout_redirect_uri` must match a URL registered for that client using
+`POST_LOGOUT_REDIRECT_URIS` (startup client) or `post_logout_redirect_uris` (client API).
+Unregistered return URLs are rejected, not redirected to. When a registered return URL is supplied,
+the provider returns `state` unchanged as a query parameter. With no return URL, it shows its own
+logout success page. Without either an ID token hint or client ID, a requested return URL is ignored.
+
+This uses `oidc-provider`'s standard RP-initiated logout, including its confirmation and CSRF checks.
+It does not send front-channel or back-channel notifications or clear application-local sessions.
+Applications should also clear their own login state. Provider state remains in memory and is lost
+on restart, as with the existing authentication implementation.
 
 ## Development
 

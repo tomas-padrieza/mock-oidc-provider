@@ -10,6 +10,37 @@ const requiredEnv = {
     REDIRECT_URIS: 'http://localhost:8080/callback',
 };
 
+describe('logout return URL environment settings', () => {
+    it('defaults to no registered return URLs', () => {
+        assert.deepEqual(EnvSchema.parse(requiredEnv).POST_LOGOUT_REDIRECT_URIS, []);
+    });
+
+    it('accepts the same URI list formats for login and logout', () => {
+        const uris = ['http://localhost:8080/', 'https://example.com/signed-out'];
+        for (const value of [uris.join(','), `\n ${uris.join('\n ')}\n`, uris]) {
+            const env = EnvSchema.parse({
+                ...requiredEnv,
+                REDIRECT_URIS: value,
+                POST_LOGOUT_REDIRECT_URIS: value,
+            });
+            assert.deepEqual(env.REDIRECT_URIS, uris);
+            assert.deepEqual(env.POST_LOGOUT_REDIRECT_URIS, uris);
+        }
+        assert.deepEqual(
+            EnvSchema.parse({ ...requiredEnv, POST_LOGOUT_REDIRECT_URIS: uris[0] })
+                .POST_LOGOUT_REDIRECT_URIS,
+            [uris[0]],
+        );
+    });
+
+    it('rejects malformed return URLs', () => {
+        assert.equal(
+            EnvSchema.safeParse({ ...requiredEnv, POST_LOGOUT_REDIRECT_URIS: 'not-a-url' }).success,
+            false,
+        );
+    });
+});
+
 describe('token TTL environment settings', () => {
     it('leaves token TTLs unset to preserve the OIDC provider defaults', () => {
         const env = EnvSchema.parse(requiredEnv);

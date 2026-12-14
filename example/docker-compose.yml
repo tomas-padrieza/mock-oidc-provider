@@ -17,6 +17,7 @@ services:
                 https://oidcdebugger.com/debug
                 http://localhost:8080/callback
             USER_MANAGEMENT_ENABLED: true
+            POST_LOGOUT_REDIRECT_URIS: http://localhost:8080/
         healthcheck:
             test:
                 [
