@@ -1,25 +1,25 @@
 import z from 'zod';
 
+const EnvUrisSchema = z
+    .union([
+        z.string().transform((str) =>
+            str
+                .split(/[,\n]/)
+                .map((url) => url.trim())
+                .filter((url) => url.length > 0),
+        ),
+        z.array(z.string()),
+    ])
+    .pipe(z.array(z.url()));
+
 export const EnvSchema = z.object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().default(3000),
     ISSUER: z.url(),
     CLIENT_ID: z.string(),
     CLIENT_SECRET: z.string(),
-    REDIRECT_URIS: z
-        .union([
-            z.string().transform((str: string) => {
-                if (str.includes('\n')) {
-                    return str
-                        .split('\n')
-                        .map((url) => url.trim())
-                        .filter((url) => url.length > 0);
-                }
-                return [str.trim()];
-            }),
-            z.array(z.string()),
-        ])
-        .pipe(z.array(z.url())),
+    REDIRECT_URIS: EnvUrisSchema.pipe(z.array(z.url()).min(1)),
+    POST_LOGOUT_REDIRECT_URIS: EnvUrisSchema.default([]),
     INITIAL_USERS_FILE: z.string().default('./store/users.json'),
     USER_MANAGEMENT_ENABLED: z.stringbool().default(true),
     ACCESS_TOKEN_TTL: z.coerce.number().int().positive().optional(),
@@ -35,6 +35,7 @@ export const ClientConfigSchema = z.strictObject({
         .refine((value) => value.trim().length > 0),
     client_secret: z.string().min(1),
     redirect_uris: z.array(z.url()).min(1),
+    post_logout_redirect_uris: z.array(z.url()).optional(),
 });
 export type ClientConfig = z.infer<typeof ClientConfigSchema>;
 

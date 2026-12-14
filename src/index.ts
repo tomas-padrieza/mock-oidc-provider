@@ -27,6 +27,7 @@ await saveClient(provider, {
     client_id: env.CLIENT_ID,
     client_secret: env.CLIENT_SECRET,
     redirect_uris: env.REDIRECT_URIS,
+    post_logout_redirect_uris: env.POST_LOGOUT_REDIRECT_URIS,
 });
 
 app.enable('trust proxy');
