@@ -218,7 +218,7 @@ export default (app: Express, provider: Provider): void => {
         res.json({ success: true, sub });
     });
 
-    app.get('/user/:username', checkUserManagementEnabled, body, (req: Request, res: Response) => {
+    app.get('/user/:username', checkUserManagementEnabled, body, (req, res) => {
         const username = req.params.username;
 
         findByLogin(username).match(
