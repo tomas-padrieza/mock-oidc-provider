@@ -31,7 +31,7 @@ The server will be available at `http://localhost:3000` with pre-configured user
 #### Prerequisites
 
 -   Node.js 22 or higher
--   pnpm (recommended) or npm
+-   pnpm
 
 #### Environment Setup
 
@@ -53,13 +53,9 @@ INITIAL_USERS_FILE=./store/users.json
 ```bash
 # Install dependencies
 pnpm install
-# or
-npm install
 
 # Start development server
 pnpm dev
-# or
-npm run dev
 ```
 
 The server will start on `http://localhost:3000` with hot reload enabled.
@@ -68,8 +64,6 @@ The server will start on `http://localhost:3000` with hot reload enabled.
 
 ```bash
 pnpm build
-# or
-npm run build
 ```
 
 ### Configuration
@@ -366,11 +360,11 @@ on restart, as with the existing authentication implementation.
 
 ### Scripts
 
--   `npm run dev` - Start development server with watch mode
--   `npm run build` - Build the project
--   `npm test` - Run API tests
--   `npm run check` - Check formatting and lint without modifying files
--   `npm run format` - Format code using Biome
+-   `pnpm dev` - Start development server with watch mode
+-   `pnpm build` - Build the project
+-   `pnpm test` - Run API tests
+-   `pnpm check` - Check formatting and lint without modifying files
+-   `pnpm format` - Format code using Biome
 
 Pull requests targeting `master` run formatting, lint, build, and test checks. Docker images are built
 and published only on pushes to `master` and version tags matching `v*`.
