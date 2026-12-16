@@ -12,6 +12,16 @@ const EnvUrisSchema = z
     ])
     .pipe(z.array(z.url()));
 
+export const JwksKeySpecSchema = z.enum([
+    'ES256:P-256',
+    'ES384:P-384',
+    'ES512:P-521',
+    'ES256K:secp256k1',
+    'EdDSA:Ed25519',
+    'EdDSA:Ed448',
+]);
+export type JwksKeySpec = z.infer<typeof JwksKeySpecSchema>;
+
 export const EnvSchema = z.object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().default(3000),
@@ -22,6 +32,13 @@ export const EnvSchema = z.object({
     POST_LOGOUT_REDIRECT_URIS: EnvUrisSchema.default([]),
     INITIAL_USERS_FILE: z.string().default('./store/users.json'),
     USER_MANAGEMENT_ENABLED: z.stringbool().default(true),
+    JWKS_EXTRA_KEYS: z
+        .string()
+        .default('')
+        .transform((value) =>
+            value.trim() ? value.split(/[,\n]/).map((entry) => entry.trim()) : [],
+        )
+        .pipe(z.array(JwksKeySpecSchema)),
     ACCESS_TOKEN_TTL: z.coerce.number().int().positive().optional(),
     ID_TOKEN_TTL: z.coerce.number().int().positive().optional(),
     REFRESH_TOKEN_TTL: z.coerce.number().int().positive().optional(),
