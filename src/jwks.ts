@@ -3,10 +3,7 @@ import type Provider from 'oidc-provider';
 
 import type { JwksKeySpec } from './types';
 
-export function configureJwks(
-    provider: Provider,
-    specs: JwksKeySpec[],
-): void {
+export function configureJwks(provider: Provider, specs: JwksKeySpec[]): void {
     const keySpecs = [...specs];
     if (keySpecs.length === 0) return;
 
