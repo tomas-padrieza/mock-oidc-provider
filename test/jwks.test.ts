@@ -7,9 +7,9 @@ import Provider, { type JWK } from 'oidc-provider';
 import { configureJwks } from '../src/jwks';
 import type { JwksKeySpec } from '../src/types';
 
-async function startProvider(t: TestContext, specs: JwksKeySpec[], includeSecp256k1 = false) {
+async function startProvider(t: TestContext, specs: JwksKeySpec[]) {
     const provider = new Provider('http://127.0.0.1');
-    configureJwks(provider, specs, includeSecp256k1);
+    configureJwks(provider, specs);
     const server = provider.listen(0, '127.0.0.1');
     t.after(
         () =>
@@ -80,15 +80,4 @@ it('publishes valid extra keys without changing provider signing discovery', asy
         assert.equal(publicKey.export({ format: 'jwk' }).crv, expectedCurve);
     }
     assert.deepEqual(await getJwks(metadata.jwks_uri), keys);
-});
-
-it('retains the legacy secp256k1 switch without duplicating an explicit pair', async (t) => {
-    const legacyUrl = await startProvider(t, [], true);
-    const combinedUrl = await startProvider(t, ['ES256K:secp256k1'], true);
-    for (const url of [legacyUrl, combinedUrl]) {
-        const keys = await getJwks(`${url}/jwks`);
-        assert.equal(keys.length, 2);
-        assert.equal(keys[1].alg, 'ES256K');
-        assert.equal(keys[1].crv, 'secp256k1');
-    }
 });
