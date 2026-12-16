@@ -80,12 +80,28 @@ pnpm build
 | `REDIRECT_URIS`             | Redirect URIs (see formats below)                               | -                               | Yes      |
 | `POST_LOGOUT_REDIRECT_URIS` | Registered logout return URIs (same formats as `REDIRECT_URIS`) | Empty list                      | No       |
 | `INITIAL_USERS_FILE`        | Path to initial users JSON file                                 | `./store/users.json`            | No       |
+| `JWKS_EXTRA_KEYS`           | Comma-separated publish-only algorithm/curve pairs (see below)  | Empty list                      | No       |
 | `ACCESS_TOKEN_TTL`          | Access token lifetime in seconds                                | OIDC provider default (1 hour)  | No       |
 | `ID_TOKEN_TTL`              | ID token lifetime in seconds                                    | OIDC provider default (1 hour)  | No       |
 | `REFRESH_TOKEN_TTL`         | Refresh token lifetime in seconds                               | OIDC provider default (14 days) | No       |
 
 Token TTL settings must be positive whole numbers of seconds. When omitted, the OIDC provider's
 default expiration behavior is used.
+
+Set `JWKS_EXTRA_KEYS` to a comma- or newline-separated list of algorithm/curve pairs, for example:
+
+```env
+JWKS_EXTRA_KEYS=ES256K:secp256k1,ES256:P-256,EdDSA:Ed25519
+```
+
+Supported pairs are `ES256:P-256`, `ES384:P-384`, `ES512:P-521`, `ES256K:secp256k1`,
+`EdDSA:Ed25519`, and `EdDSA:Ed448`. Each entry generates a separate public key, so a pair can be
+repeated to simulate multiple keys. Invalid or unsupported pairs prevent startup. Keys remain stable
+until the server restarts.
+
+These keys are published only to test clients against a mixed JWKS: the provider does not use them
+to sign tokens or advertise additional signing algorithms in OIDC discovery. The default `RS256`
+signing behavior is unchanged.
 
 ##### REDIRECT_URIS Configuration
 

@@ -10,6 +10,34 @@ const requiredEnv = {
     REDIRECT_URIS: 'http://localhost:8080/callback',
 };
 
+describe('extra JWKS key settings', () => {
+    it('parses a list of supported pairs, preserving repeated entries', () => {
+        assert.deepEqual(EnvSchema.parse(requiredEnv).JWKS_EXTRA_KEYS, []);
+        assert.deepEqual(
+            EnvSchema.parse({
+                ...requiredEnv,
+                JWKS_EXTRA_KEYS: 'ES256K:secp256k1, ES256:P-256\nEdDSA:Ed25519, ES256:P-256',
+            }).JWKS_EXTRA_KEYS,
+            ['ES256K:secp256k1', 'ES256:P-256', 'EdDSA:Ed25519', 'ES256:P-256'],
+        );
+    });
+
+    it('rejects invalid pairs and malformed lists', () => {
+        for (const value of [
+            'ES256:secp256k1',
+            'ES256K:P-256',
+            'ES256',
+            'unknown:unknown',
+            'ES256:P-256,',
+        ]) {
+            assert.equal(
+                EnvSchema.safeParse({ ...requiredEnv, JWKS_EXTRA_KEYS: value }).success,
+                false,
+            );
+        }
+    });
+});
+
 describe('logout return URL environment settings', () => {
     it('defaults to no registered return URLs', () => {
         assert.deepEqual(EnvSchema.parse(requiredEnv).POST_LOGOUT_REDIRECT_URIS, []);

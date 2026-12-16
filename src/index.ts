@@ -9,6 +9,7 @@ import { loadInitialUsers } from './accounts';
 import { saveClient } from './clients';
 import { config } from './config';
 import { env } from './env';
+import { configureJwks } from './jwks';
 import routes from './routes';
 
 loadInitialUsers(env.INITIAL_USERS_FILE);
@@ -23,6 +24,7 @@ app.set('view engine', 'ejs');
 app.use(expressLayouts);
 
 const provider = new Provider(env.ISSUER, config);
+configureJwks(provider, env.JWKS_EXTRA_KEYS);
 await saveClient(provider, {
     client_id: env.CLIENT_ID,
     client_secret: env.CLIENT_SECRET,
